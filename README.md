@@ -86,7 +86,22 @@ These are execution paths in the current app. Compatibility still depends on the
 | Image segmentation | Core AI ImageSegmenter | Requires a bundle with `kind: segmenter`. |
 | Text-to-image | FLUX.2 diffusion pipeline | Currently only `grabbou/FLUX.2-klein-4B-CoreAI`, with its iOS diffusion bundles. |
 
-Other repositories can appear in the live catalog even when no app adapter exists for their task or their specific export. In that case, the app reports that it cannot run the selected model. The catalog is not a guarantee that every listed model can be executed by this app.
+The Hugging Face publishers have other repositories, but the first-release picker allowlist below hides them. A model's catalog metadata alone does not guarantee that an inference adapter exists for it.
+
+## First release model set
+
+The picker is intentionally limited to these eight repositories for the first release. They cover each inference path currently wired into the app; the broader catalog snapshot below is reference material and does not mean those additional repositories appear in the picker.
+
+| Task | First release model |
+| --- | --- |
+| Text generation | [`coreai-community/LFM2.5-1.2B-CoreAI`](https://huggingface.co/coreai-community/LFM2.5-1.2B-CoreAI) |
+| OCR | [`mlboydaisuke/GLM-OCR-CoreAI`](https://huggingface.co/mlboydaisuke/GLM-OCR-CoreAI) |
+| Image understanding | [`mlboydaisuke/MiniCPM-V-4.6-CoreAI`](https://huggingface.co/mlboydaisuke/MiniCPM-V-4.6-CoreAI) |
+| Text-to-speech | [`coreai-community/Audio8-TTS-Preview-0.6b-CoreAI`](https://huggingface.co/coreai-community/Audio8-TTS-Preview-0.6b-CoreAI) |
+| Speech recognition | [`coreai-community/Parakeet-TDT-0.6B-CoreAI`](https://huggingface.co/coreai-community/Parakeet-TDT-0.6B-CoreAI) |
+| Object detection | [`coreai-community/RF-DETR-CoreAI`](https://huggingface.co/coreai-community/RF-DETR-CoreAI) |
+| Image segmentation | [`grabbou/EfficientSAM-Ti-CoreAI`](https://huggingface.co/grabbou/EfficientSAM-Ti-CoreAI) |
+| Text-to-image | [`grabbou/FLUX.2-klein-4B-CoreAI`](https://huggingface.co/grabbou/FLUX.2-klein-4B-CoreAI) |
 
 ## On-device test record
 
@@ -133,7 +148,7 @@ The full pilot downloads several large models and ends with Unlimited-OCR. The c
 
 ## Hugging Face model catalog snapshot
 
-The catalog is fetched live from the Hugging Face API for these publishers: [`coreai-community`](https://huggingface.co/coreai-community), [`mlboydaisuke`](https://huggingface.co/mlboydaisuke), and [`grabbou`](https://huggingface.co/grabbou). This inventory was captured on **2026-11-27** by applying the current `CoreAIModelCatalogService` filter and duplicate preference rules: **114 unique repositories**. The picker remains dynamic; the list and count may change as publishers add, remove, or revise repositories.
+The catalog source inventory was fetched from these Hugging Face publishers: [`coreai-community`](https://huggingface.co/coreai-community), [`mlboydaisuke`](https://huggingface.co/mlboydaisuke), and [`grabbou`](https://huggingface.co/grabbou). This reference snapshot was captured on **2026-11-27** by applying the catalog's bundle and duplicate rules: **114 unique repositories**. The first-release picker applies the explicit eight-repository allowlist above, so changes to those broader publisher catalogs do not automatically expand the picker.
 
 The service filter is a metadata and bundle-presence check, not a certification that every entry runs on every iOS device. It accepts an iOS-named model bundle directory or a root-level Core AI bundle with matching tags. Check each model card for its intended Apple platform, memory needs, and hardware requirements before downloading; some entries may target another Apple platform or exceed a device's available memory.
 
