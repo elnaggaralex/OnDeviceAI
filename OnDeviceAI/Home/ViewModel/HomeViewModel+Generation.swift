@@ -1,6 +1,7 @@
 import Foundation
 import FoundationModels
 import UniformTypeIdentifiers
+import CoreAIKit
 
 extension HomeViewModel {
     func generateVisionLanguage(
@@ -54,6 +55,7 @@ extension HomeViewModel {
     func generateSpeechRecognition(
         audioURL: URL,
         modelDirectoryURL: URL,
+        repositoryID: String,
         startedAt startTime: Date,
         generationID: UUID
     ) async {
@@ -61,7 +63,11 @@ extension HomeViewModel {
         let didStartAccessing = audioURL.startAccessingSecurityScopedResource()
         defer { if didStartAccessing { audioURL.stopAccessingSecurityScopedResource() } }
         do {
-            let text = try await CoreAITaskProvider.transcribe(audioURL: audioURL, bundleURL: modelDirectoryURL)
+            let text = try await CoreAITaskProvider.transcribe(
+                audioURL: audioURL,
+                bundleURL: modelDirectoryURL,
+                repositoryID: repositoryID
+            )
             try Task.checkCancellation()
             guard activeGenerationID == generationID else { return }
             homeUI.uiModel.plainTextResponse = text
@@ -77,6 +83,7 @@ extension HomeViewModel {
     func generateObjectDetection(
         imageURL: URL,
         modelURL: URL,
+        repositoryID: String,
         startedAt startTime: Date,
         generationID: UUID
     ) async {
@@ -84,7 +91,11 @@ extension HomeViewModel {
         let didStartAccessing = imageURL.startAccessingSecurityScopedResource()
         defer { if didStartAccessing { imageURL.stopAccessingSecurityScopedResource() } }
         do {
-            let result = try await CoreAITaskProvider.detectObjects(imageURL: imageURL, modelURL: modelURL)
+            let result = try await CoreAITaskProvider.detectObjects(
+                imageURL: imageURL,
+                modelURL: modelURL,
+                repositoryID: repositoryID
+            )
             try Task.checkCancellation()
             guard activeGenerationID == generationID else { return }
             homeUI.uiModel.plainTextResponse = result
@@ -223,6 +234,7 @@ extension HomeViewModel {
         prompt: String,
         attachedFiles: [URL],
         modelBundleURL: URL?,
+        repositoryID: String,
         startedAt startTime: Date,
         generationID: UUID
     ) async {
@@ -247,6 +259,31 @@ extension HomeViewModel {
                 imageURLs: imageURLs,
                 audioURLs: audioURLs
             )
+
+            if repositoryID.caseInsensitiveCompare("mlboydaisuke/qwen3.5-0.8b-coreai") == .orderedSame,
+               let modelBundleURL,
+               imageURLs.isEmpty,
+               audioURLs.isEmpty {
+                let chat = try await ChatSession(bundleAt: modelBundleURL)
+                let stream = await chat.streamResponse(to: modelPrompt)
+                var response = ""
+                for try await event in stream {
+                    try Task.checkCancellation()
+                    guard activeGenerationID == generationID else { return }
+                    if case let .response(delta) = event {
+                        response += delta
+                        homeUI.uiModel.structuredResponse = nil
+                        homeUI.uiModel.plainTextResponse = response
+                        homeUI.uiModel.consumedTokenCount = max(1, (modelPrompt.count + response.count + 3) / 4)
+                        homeUI.uiModel.isTokenCountEstimated = true
+                    }
+                }
+                guard !response.isEmpty else { throw CustomGenerationError.emptyResponse }
+                guard activeGenerationID == generationID else { return }
+                finishSuccessfulGeneration(startedAt: startTime)
+                return
+            }
+
             let responseStream = try await responseStream(
                 for: modelPrompt,
                 imageURLs: imageURLs,
@@ -432,6 +469,14 @@ extension HomeViewModel {
     func stopElapsedTimer() {
         elapsedTimerTask?.cancel()
         elapsedTimerTask = nil
+    }
+}
+
+private enum CustomGenerationError: LocalizedError {
+    case emptyResponse
+
+    var errorDescription: String? {
+        "The selected Core AI model returned an empty response."
     }
 }
 

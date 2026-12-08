@@ -4,12 +4,12 @@ struct CoreAIModelCatalogService {
     private let session: URLSession
     private let catalogAuthors = ["coreai-community", "mlboydaisuke", "grabbou"]
     private let firstReleaseRepositories: Set<String> = [
-        "coreai-community/lfm2.5-1.2b-coreai",
+        "mlboydaisuke/qwen3.5-0.8b-coreai",
         "mlboydaisuke/glm-ocr-coreai",
         "mlboydaisuke/minicpm-v-4.6-coreai",
         "coreai-community/audio8-tts-preview-0.6b-coreai",
-        "coreai-community/parakeet-tdt-0.6b-coreai",
-        "coreai-community/rf-detr-coreai",
+        "mlboydaisuke/fun-asr-nano-2512-coreai",
+        "grabbou/yolos-tiny-coreai",
         "grabbou/efficientsam-ti-coreai",
         "grabbou/flux.2-klein-4b-coreai"
     ]

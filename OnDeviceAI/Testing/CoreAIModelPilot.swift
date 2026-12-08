@@ -1,6 +1,7 @@
 #if DEBUG
 import AVFAudio
 import CoreGraphics
+import CoreAIKit
 import Foundation
 import FoundationModels
 import ImageIO
@@ -9,17 +10,15 @@ import UIKit
 @MainActor
 enum CoreAIModelPilot {
     private static let repositories = [
-        "coreai-community/LFM2.5-1.2B-CoreAI",
-        "coreai-community/MiniCPM5-1B-CoreAI",
-        "coreai-community/Unlimited-OCR-CoreAI",
+        "mlboydaisuke/qwen3.5-0.8B-CoreAI",
+        "mlboydaisuke/GLM-OCR-CoreAI",
+        "mlboydaisuke/MiniCPM-V-4.6-CoreAI",
         "coreai-community/Audio8-TTS-Preview-0.6b-CoreAI",
-        "coreai-community/Parakeet-TDT-0.6B-CoreAI",
-        "coreai-community/RF-DETR-CoreAI",
+        FunASRNanoAdapter.repositoryID,
+        "grabbou/yolos-tiny-CoreAI",
         "grabbou/EfficientSAM-Ti-CoreAI",
         "grabbou/FLUX.2-klein-4B-CoreAI"
     ]
-    private static let glmOCRRepository = "mlboydaisuke/GLM-OCR-CoreAI"
-
     private static var imageURL: URL {
         FileManager.default.temporaryDirectory.appendingPathComponent("coreai-pilot-input.png")
     }
@@ -37,6 +36,7 @@ enum CoreAIModelPilot {
         print("PILOT BEGIN device=\(UIDevice.current.model) os=\(UIDevice.current.systemVersion)")
 
         var results: [(String, Bool, String)] = []
+        var synthesizedSpeech: [Float] = []
 
         do {
             try makeImageFixture()
@@ -45,12 +45,148 @@ enum CoreAIModelPilot {
             Darwin.exit(2)
         }
 
-        if ProcessInfo.processInfo.arguments.contains("--coreai-model-pilot-rfdetr") {
+        if ProcessInfo.processInfo.arguments.contains("--coreai-model-pilot-qwen") {
+            await runModel(repositories[0], using: viewModel) {
+                guard let bundleURL = viewModel.modelDownloadManager.languageModelBundleURL(repositoryID: repositories[0]) else {
+                    throw PilotError.missingModelAssets
+                }
+                let chat = try await ChatSession(bundleAt: bundleURL)
+                let response = try await chat.respond(to: "Reply with one short sentence describing your text generation ability.")
+                guard !response.isEmpty else { throw PilotError.emptyOutput }
+                return response
+            }.append(to: &results)
+            print("PILOT SUMMARY \(results.filter(\.1).count)/\(results.count) passed")
+            for (repositoryID, didPass, detail) in results {
+                print("PILOT RESULT \(didPass ? "PASS" : "FAIL") \(repositoryID) — \(detail)")
+            }
+            print("PILOT END")
+            Darwin.exit(results.allSatisfy(\.1) ? 0 : 1)
+        }
+
+        if ProcessInfo.processInfo.arguments.contains("--coreai-model-pilot-funasr") {
+            await runModel(repositories[3], using: viewModel) {
+                guard let directory = viewModel.modelDownloadManager.audio8ModelDirectoryURL(repositoryID: repositories[3]) else {
+                    throw PilotError.missingModelAssets
+                }
+                synthesizedSpeech = try await viewModel.textToSpeechProvider.synthesize(
+                    text: "This is a Core AI speech recognition test.",
+                    modelDirectoryURL: directory
+                )
+                guard !synthesizedSpeech.isEmpty else { throw PilotError.emptyOutput }
+                try writeAudio(synthesizedSpeech, to: audioURL)
+                return "Created an English speech fixture with \(synthesizedSpeech.count) samples."
+            }.append(to: &results)
+
+            await runModel(repositories[4], using: viewModel) {
+                guard let directory = viewModel.modelDownloadManager.speechRecognitionBundleURL(repositoryID: repositories[4]) else {
+                    throw PilotError.missingModelAssets
+                }
+                return try await CoreAITaskProvider.transcribe(
+                    audioURL: audioURL,
+                    bundleURL: directory,
+                    repositoryID: repositories[4]
+                )
+            }.append(to: &results)
+
+            print("PILOT SUMMARY \(results.filter(\.1).count)/\(results.count) passed")
+            for (repositoryID, didPass, detail) in results {
+                print("PILOT RESULT \(didPass ? "PASS" : "FAIL") \(repositoryID) — \(detail)")
+            }
+            print("PILOT END")
+            Darwin.exit(results.allSatisfy(\.1) ? 0 : 1)
+        }
+
+        if ProcessInfo.processInfo.arguments.contains("--coreai-model-pilot-yolos") {
+            do {
+                try makeYolosFixture()
+            } catch {
+                print("PILOT ABORT fixture error: \(error.localizedDescription)")
+                Darwin.exit(2)
+            }
             await runModel(repositories[5], using: viewModel) {
                 guard let modelURL = viewModel.modelDownloadManager.objectDetectionModelURL(repositoryID: repositories[5]) else {
                     throw PilotError.missingModelAssets
                 }
-                return try await CoreAITaskProvider.detectObjects(imageURL: imageURL, modelURL: modelURL)
+                let output = try await CoreAITaskProvider.detectObjects(
+                    imageURL: imageURL,
+                    modelURL: modelURL,
+                    repositoryID: repositories[5]
+                )
+                guard output != "No objects detected." else { throw PilotError.noObjectsDetected }
+                return output
+            }.append(to: &results)
+            print("PILOT SUMMARY \(results.filter(\.1).count)/\(results.count) passed")
+            for (repositoryID, didPass, detail) in results {
+                print("PILOT RESULT \(didPass ? "PASS" : "FAIL") \(repositoryID) — \(detail)")
+            }
+            print("PILOT END")
+            Darwin.exit(results.allSatisfy(\.1) ? 0 : 1)
+        }
+
+        if ProcessInfo.processInfo.arguments.contains("--coreai-model-pilot-alternatives") {
+            await runModel(repositories[0], using: viewModel) {
+                guard let bundleURL = viewModel.modelDownloadManager.languageModelBundleURL(repositoryID: repositories[0]) else {
+                    throw PilotError.missingModelAssets
+                }
+                let chat = try await ChatSession(bundleAt: bundleURL)
+                let response = try await chat.respond(to: "Reply with one short sentence describing your text generation ability.")
+                guard !response.isEmpty else { throw PilotError.emptyOutput }
+                return response
+            }.append(to: &results)
+
+            do {
+                try makeYolosFixture()
+            } catch {
+                print("PILOT ABORT fixture error: \(error.localizedDescription)")
+                Darwin.exit(2)
+            }
+            await runModel(repositories[5], using: viewModel) {
+                guard let modelURL = viewModel.modelDownloadManager.objectDetectionModelURL(repositoryID: repositories[5]) else {
+                    throw PilotError.missingModelAssets
+                }
+                let output = try await CoreAITaskProvider.detectObjects(
+                    imageURL: imageURL,
+                    modelURL: modelURL,
+                    repositoryID: repositories[5]
+                )
+                guard output != "No objects detected." else { throw PilotError.noObjectsDetected }
+                return output
+            }.append(to: &results)
+
+            print("PILOT SUMMARY \(results.filter(\.1).count)/\(results.count) passed")
+            for (repositoryID, didPass, detail) in results {
+                print("PILOT RESULT \(didPass ? "PASS" : "FAIL") \(repositoryID) — \(detail)")
+            }
+            print("PILOT END")
+            Darwin.exit(results.allSatisfy(\.1) ? 0 : 1)
+        }
+
+        if ProcessInfo.processInfo.arguments.contains("--coreai-model-pilot-segmenter") {
+            await runModel(repositories[6], using: viewModel) {
+                guard let directory = viewModel.modelDownloadManager.imageSegmentationBundleURL(repositoryID: repositories[6]) else {
+                    throw PilotError.missingModelAssets
+                }
+                return try await CoreAITaskProvider.segmentImage(imageURL: imageURL, bundleURL: directory)
+            }.append(to: &results)
+            print("PILOT SUMMARY \(results.filter(\.1).count)/\(results.count) passed")
+            for (repositoryID, didPass, detail) in results {
+                print("PILOT RESULT \(didPass ? "PASS" : "FAIL") \(repositoryID) — \(detail)")
+            }
+            print("PILOT END")
+            Darwin.exit(results.allSatisfy(\.1) ? 0 : 1)
+        }
+
+        if ProcessInfo.processInfo.arguments.contains("--coreai-model-pilot-flux") {
+            await runModel(repositories[7], using: viewModel) {
+                guard let directory = viewModel.modelDownloadManager.flux2IOSModelDirectoryURL(repositoryID: repositories[7]) else {
+                    throw PilotError.missingModelAssets
+                }
+                let outputURL = try await viewModel.coreAIImageGenerationProvider.generate(
+                    prompt: "A minimal studio photograph of a red apple on a white table",
+                    modelDirectoryURL: directory
+                )
+                let attributes = try FileManager.default.attributesOfItem(atPath: outputURL.path)
+                return "Generated image file (\(attributes[.size] ?? 0) bytes)."
             }.append(to: &results)
             print("PILOT SUMMARY \(results.filter(\.1).count)/\(results.count) passed")
             for (repositoryID, didPass, detail) in results {
@@ -61,9 +197,9 @@ enum CoreAIModelPilot {
         }
 
         if ProcessInfo.processInfo.arguments.contains("--coreai-model-pilot-glm-ocr") {
-            await runModel(glmOCRRepository, using: viewModel) {
+            await runModel(repositories[1], using: viewModel) {
                 guard let directories = viewModel.modelDownloadManager.imageToTextModelDirectories(
-                    repositoryID: glmOCRRepository
+                    repositoryID: repositories[1]
                 ) else {
                     throw PilotError.missingModelAssets
                 }
@@ -81,15 +217,63 @@ enum CoreAIModelPilot {
             Darwin.exit(results.allSatisfy(\.1) ? 0 : 1)
         }
 
+        if ProcessInfo.processInfo.arguments.contains("--coreai-model-pilot-minicpm") {
+            await runModel(repositories[2], using: viewModel) {
+                guard let directories = viewModel.modelDownloadManager.miniCPMV46ModelDirectories(
+                    repositoryID: repositories[2]
+                ) else {
+                    throw PilotError.missingModelAssets
+                }
+                return try await MiniCPMV46Provider().respond(
+                    imageURL: imageURL,
+                    prompt: "Describe this image and read any text in it.",
+                    modelDirectories: directories
+                )
+            }.append(to: &results)
+            print("PILOT SUMMARY \(results.filter(\.1).count)/\(results.count) passed")
+            for (repositoryID, didPass, detail) in results {
+                print("PILOT RESULT \(didPass ? "PASS" : "FAIL") \(repositoryID) — \(detail)")
+            }
+            print("PILOT END")
+            Darwin.exit(results.allSatisfy(\.1) ? 0 : 1)
+        }
+
         await runModel(repositories[0], using: viewModel) {
-            try await runLanguageModel(repositoryID: repositories[0], viewModel: viewModel)
+            guard let bundleURL = viewModel.modelDownloadManager.languageModelBundleURL(repositoryID: repositories[0]) else {
+                throw PilotError.missingModelAssets
+            }
+            let chat = try await ChatSession(bundleAt: bundleURL)
+            let response = try await chat.respond(to: "Reply with one short sentence describing your text generation ability.")
+            guard !response.isEmpty else { throw PilotError.emptyOutput }
+            return response
         }.append(to: &results)
 
         await runModel(repositories[1], using: viewModel) {
-            try await runLanguageModel(repositoryID: repositories[1], viewModel: viewModel)
+            guard let directories = viewModel.modelDownloadManager.imageToTextModelDirectories(
+                repositoryID: repositories[1]
+            ) else {
+                throw PilotError.missingModelAssets
+            }
+            return try await GLMOCRProvider().recognize(
+                imageURL: imageURL,
+                visionDirectoryURL: directories.vision,
+                decoderDirectoryURL: directories.decoder
+            )
         }.append(to: &results)
 
-        var synthesizedSpeech: [Float] = []
+        await runModel(repositories[2], using: viewModel) {
+            guard let directories = viewModel.modelDownloadManager.miniCPMV46ModelDirectories(
+                repositoryID: repositories[2]
+            ) else {
+                throw PilotError.missingModelAssets
+            }
+            return try await MiniCPMV46Provider().respond(
+                imageURL: imageURL,
+                prompt: "Describe this image and read any text in it.",
+                modelDirectories: directories
+            )
+        }.append(to: &results)
+
         await runModel(repositories[3], using: viewModel) {
             guard let directory = viewModel.modelDownloadManager.audio8ModelDirectoryURL(repositoryID: repositories[3]) else {
                 throw PilotError.missingModelAssets
@@ -108,14 +292,30 @@ enum CoreAIModelPilot {
                   let directory = viewModel.modelDownloadManager.speechRecognitionBundleURL(repositoryID: repositories[4]) else {
                 throw PilotError.missingModelAssets
             }
-            return try await CoreAITaskProvider.transcribeParakeet(audioURL: audioURL, bundleURL: directory)
+            return try await CoreAITaskProvider.transcribe(
+                audioURL: audioURL,
+                bundleURL: directory,
+                repositoryID: repositories[4]
+            )
         }.append(to: &results)
 
+        do {
+            try makeYolosFixture()
+        } catch {
+            print("PILOT ABORT fixture error: \(error.localizedDescription)")
+            Darwin.exit(2)
+        }
         await runModel(repositories[5], using: viewModel) {
             guard let modelURL = viewModel.modelDownloadManager.objectDetectionModelURL(repositoryID: repositories[5]) else {
                 throw PilotError.missingModelAssets
             }
-            return try await CoreAITaskProvider.detectObjects(imageURL: imageURL, modelURL: modelURL)
+            let output = try await CoreAITaskProvider.detectObjects(
+                imageURL: imageURL,
+                modelURL: modelURL,
+                repositoryID: repositories[5]
+            )
+            guard output != "No objects detected." else { throw PilotError.noObjectsDetected }
+            return output
         }.append(to: &results)
 
         await runModel(repositories[6], using: viewModel) {
@@ -135,22 +335,6 @@ enum CoreAIModelPilot {
             )
             let attributes = try FileManager.default.attributesOfItem(atPath: outputURL.path)
             return "Generated image file (\(attributes[.size] ?? 0) bytes)."
-        }.append(to: &results)
-
-        // Keep OCR last because the Core AI iOS vision compiler currently aborts
-        // on the Unlimited-OCR vision graph instead of returning a Swift error.
-        await runModel(repositories[2], using: viewModel) {
-            guard let directories = viewModel.modelDownloadManager.imageToTextModelDirectories(repositoryID: repositories[2]),
-                  let assets = directories.assets, let tokenizer = directories.tokenizer else {
-                throw PilotError.missingModelAssets
-            }
-            return try await CoreAITaskProvider.readDocument(
-                imageURL: imageURL,
-                visionDirectoryURL: directories.vision,
-                decoderDirectoryURL: directories.decoder,
-                assetsDirectoryURL: assets,
-                tokenizerDirectoryURL: tokenizer
-            )
         }.append(to: &results)
 
         let passed = results.filter(\.1).count
@@ -227,6 +411,51 @@ enum CoreAIModelPilot {
         guard CGImageDestinationFinalize(destination) else { throw PilotError.fixtureCreationFailed }
     }
 
+    private static func makeYolosFixture() throws {
+        let renderer = UIGraphicsImageRenderer(size: CGSize(width: 640, height: 640))
+        let image = renderer.image { context in
+            UIColor(red: 0.78, green: 0.88, blue: 0.94, alpha: 1).setFill()
+            context.fill(CGRect(x: 0, y: 0, width: 640, height: 640))
+            UIColor(red: 0.48, green: 0.57, blue: 0.45, alpha: 1).setFill()
+            context.fill(CGRect(x: 0, y: 500, width: 640, height: 140))
+            UIColor.darkGray.setFill()
+            context.fill(CGRect(x: 304, y: 365, width: 32, height: 230))
+
+            let center = CGPoint(x: 320, y: 240)
+            let radius: CGFloat = 185
+            let sign = UIBezierPath()
+            for index in 0..<8 {
+                let angle = CGFloat(index) * .pi / 4 - .pi / 8
+                let point = CGPoint(
+                    x: center.x + cos(angle) * radius,
+                    y: center.y + sin(angle) * radius
+                )
+                if index == 0 { sign.move(to: point) } else { sign.addLine(to: point) }
+            }
+            sign.close()
+            UIColor(red: 0.82, green: 0.08, blue: 0.10, alpha: 1).setFill()
+            sign.fill()
+            UIColor.white.setStroke()
+            sign.lineWidth = 14
+            sign.stroke()
+
+            let attributes: [NSAttributedString.Key: Any] = [
+                .font: UIFont.boldSystemFont(ofSize: 76),
+                .foregroundColor: UIColor.white
+            ]
+            ("STOP" as NSString).draw(
+                in: CGRect(x: 160, y: 205, width: 320, height: 100),
+                withAttributes: attributes
+            )
+        }
+        guard let cgImage = image.cgImage,
+              let destination = CGImageDestinationCreateWithURL(imageURL as CFURL, "public.png" as CFString, 1, nil) else {
+            throw PilotError.fixtureCreationFailed
+        }
+        CGImageDestinationAddImage(destination, cgImage, nil)
+        guard CGImageDestinationFinalize(destination) else { throw PilotError.fixtureCreationFailed }
+    }
+
     private static func writeAudio(_ samples: [Float], to url: URL) throws {
         let format = AVAudioFormat(commonFormat: .pcmFormatFloat32, sampleRate: 44_100, channels: 1, interleaved: false)!
         let buffer = AVAudioPCMBuffer(pcmFormat: format, frameCapacity: AVAudioFrameCount(samples.count))!
@@ -263,12 +492,14 @@ private enum PilotError: LocalizedError {
     case emptyOutput
     case missingModelAssets
     case fixtureCreationFailed
+    case noObjectsDetected
 
     var errorDescription: String? {
         switch self {
         case .emptyOutput: "The model returned no output."
         case .missingModelAssets: "The downloaded model is missing an asset required by its runner."
         case .fixtureCreationFailed: "The smoke-test image could not be created."
+        case .noObjectsDetected: "YOLOS returned no detections for the stop-sign fixture."
         }
     }
 }

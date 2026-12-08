@@ -13,6 +13,7 @@
 		A10000000000000000000009 /* CoreAISpeech in Frameworks */ = {isa = PBXBuildFile; productRef = A10000000000000000000010 /* CoreAISpeech */; };
 		A10000000000000000000011 /* CoreAIObjectDetection in Frameworks */ = {isa = PBXBuildFile; productRef = A10000000000000000000012 /* CoreAIObjectDetection */; };
 		A10000000000000000000013 /* CoreAISegmentation in Frameworks */ = {isa = PBXBuildFile; productRef = A10000000000000000000014 /* CoreAISegmentation */; };
+		A10000000000000000000016 /* CoreAIKitVision in Frameworks */ = {isa = PBXBuildFile; productRef = A10000000000000000000015 /* CoreAIKitVision */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
@@ -37,6 +38,7 @@
 				A10000000000000000000009 /* CoreAISpeech in Frameworks */,
 				A10000000000000000000011 /* CoreAIObjectDetection in Frameworks */,
 				A10000000000000000000013 /* CoreAISegmentation in Frameworks */,
+				A10000000000000000000016 /* CoreAIKitVision in Frameworks */,
 			);
 		};
 /* End PBXFrameworksBuildPhase section */
@@ -82,6 +84,7 @@
 				A10000000000000000000010 /* CoreAISpeech */,
 				A10000000000000000000012 /* CoreAIObjectDetection */,
 				A10000000000000000000014 /* CoreAISegmentation */,
+				A10000000000000000000015 /* CoreAIKitVision */,
 			);
 			productName = MyApp;
 			productReference = 000000000000000000000120 /* OnDeviceAI.app */;
@@ -422,6 +425,11 @@
 			isa = XCSwiftPackageProductDependency;
 			package = A10000000000000000000002 /* XCRemoteSwiftPackageReference "coreai-models" */;
 			productName = CoreAISegmentation;
+		};
+		A10000000000000000000015 /* CoreAIKitVision */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = A10000000000000000000004 /* XCRemoteSwiftPackageReference "coreai-kit" */;
+			productName = CoreAIKitVision;
 		};
 /* End XCSwiftPackageProductDependency section */
 	};

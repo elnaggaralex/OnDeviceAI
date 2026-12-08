@@ -2,7 +2,7 @@ import Foundation
 import UniformTypeIdentifiers
 
 private enum GenerationRequest {
-    case text(prompt: String, attachments: [URL], modelBundleURL: URL?)
+    case text(prompt: String, attachments: [URL], modelBundleURL: URL?, repositoryID: String)
     case image(prompt: String, modelDirectoryURL: URL)
     case imageToText(
         adapter: ImageToTextAdapter,
@@ -16,8 +16,8 @@ private enum GenerationRequest {
         modelDirectories: VisionLanguageModelDirectories
     )
     case speech(text: String, modelDirectoryURL: URL)
-    case transcription(audioURL: URL, modelDirectoryURL: URL)
-    case objectDetection(imageURL: URL, modelURL: URL)
+    case transcription(audioURL: URL, modelDirectoryURL: URL, repositoryID: String)
+    case objectDetection(imageURL: URL, modelURL: URL, repositoryID: String)
     case imageSegmentation(imageURL: URL, modelDirectoryURL: URL)
 }
 
@@ -50,7 +50,7 @@ extension HomeViewModel {
         let attachments = homeUI.uiModel.attachedFiles
 
         guard case let .CoreAI(repositoryID) = agentMode else {
-            return .text(prompt: prompt, attachments: attachments, modelBundleURL: nil)
+            return .text(prompt: prompt, attachments: attachments, modelBundleURL: nil, repositoryID: "")
         }
 
         if isCoreAIImageGenerationModel {
@@ -196,7 +196,7 @@ extension HomeViewModel {
             failGeneration("The downloaded repository is missing a Core AI language-model bundle (.aimodel, tokenizer, and metadata).")
             return nil
         }
-        return .text(prompt: prompt, attachments: attachments, modelBundleURL: bundleURL)
+        return .text(prompt: prompt, attachments: attachments, modelBundleURL: bundleURL, repositoryID: repositoryID)
     }
 
     private func makeSpeechToTextRequest(repositoryID: String, attachments: [URL]) -> GenerationRequest? {
@@ -210,7 +210,7 @@ extension HomeViewModel {
             failGeneration("The downloaded model is missing its Core AI speech-recognition bundle.")
             return nil
         }
-        return .transcription(audioURL: audioURL, modelDirectoryURL: directory)
+        return .transcription(audioURL: audioURL, modelDirectoryURL: directory, repositoryID: repositoryID)
     }
 
     private func makeObjectDetectionRequest(repositoryID: String, attachments: [URL]) -> GenerationRequest? {
@@ -224,7 +224,7 @@ extension HomeViewModel {
             failGeneration("The downloaded repository is missing its Core AI object-detection model.")
             return nil
         }
-        return .objectDetection(imageURL: imageURL, modelURL: modelURL)
+        return .objectDetection(imageURL: imageURL, modelURL: modelURL, repositoryID: repositoryID)
     }
 
     private func makeImageSegmentationRequest(repositoryID: String, attachments: [URL]) -> GenerationRequest? {
@@ -337,17 +337,24 @@ extension HomeViewModel {
                 startedAt: startedAt,
                 generationID: generationID
             )
-        case let .transcription(audioURL, directory):
-            await generateSpeechRecognition(audioURL: audioURL, modelDirectoryURL: directory, startedAt: startedAt, generationID: generationID)
-        case let .objectDetection(imageURL, modelURL):
-            await generateObjectDetection(imageURL: imageURL, modelURL: modelURL, startedAt: startedAt, generationID: generationID)
+        case let .transcription(audioURL, directory, repositoryID):
+            await generateSpeechRecognition(
+                audioURL: audioURL,
+                modelDirectoryURL: directory,
+                repositoryID: repositoryID,
+                startedAt: startedAt,
+                generationID: generationID
+            )
+        case let .objectDetection(imageURL, modelURL, repositoryID):
+            await generateObjectDetection(imageURL: imageURL, modelURL: modelURL, repositoryID: repositoryID, startedAt: startedAt, generationID: generationID)
         case let .imageSegmentation(imageURL, directory):
             await generateImageSegmentation(imageURL: imageURL, modelDirectoryURL: directory, startedAt: startedAt, generationID: generationID)
-        case let .text(prompt, attachments, bundleURL):
+        case let .text(prompt, attachments, bundleURL, repositoryID):
             await generateText(
                 prompt: prompt,
                 attachedFiles: attachments,
                 modelBundleURL: bundleURL,
+                repositoryID: repositoryID,
                 startedAt: startedAt,
                 generationID: generationID
             )

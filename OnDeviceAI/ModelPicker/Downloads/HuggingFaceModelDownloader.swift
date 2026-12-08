@@ -130,6 +130,14 @@ struct HuggingFaceModelDownloader {
             return nil
         }
         let root = installedDirectory(repositoryID: repositoryID)
+        if repositoryID.caseInsensitiveCompare(FunASRNanoAdapter.repositoryID) == .orderedSame {
+            let requiredPaths = [FunASRNanoAdapter.decoderPath, FunASRNanoAdapter.encoderPath]
+            let hasCompleteBundles = requiredPaths.allSatisfy { prefix in
+                manifest.files.contains { $0.hasPrefix(prefix + "/") && $0.hasSuffix("metadata.json") }
+                    && manifest.files.contains { $0.hasPrefix(prefix + "/") && $0.hasSuffix("main.mlirb") }
+            }
+            return hasCompleteBundles ? root : nil
+        }
         if repositoryID.caseInsensitiveCompare("coreai-community/Parakeet-TDT-0.6B-CoreAI") == .orderedSame {
             let requiredPrefixes = ["parakeet_encoder", "parakeet_predict", "parakeet_joint"]
             let hasGraphs = requiredPrefixes.allSatisfy { prefix in
@@ -357,6 +365,35 @@ struct HuggingFaceModelDownloader {
         from files: [HubRepositoryFile],
         repositoryID: String
     ) throws -> [HubRepositoryFile] {
+        if repositoryID.caseInsensitiveCompare("mlboydaisuke/qwen3.5-0.8b-coreai") == .orderedSame {
+            // This b2 bundle was re-exported for iOS 27 beta 3+ after the older
+            // versioned-IR artifacts failed to load on newer Core AI runtimes.
+            let bundlePath = "gpu-pipelined-b2/qwen3_5_0_8b_decode_int8hu_block32_sym"
+            let selected = files.filter { $0.path.hasPrefix(bundlePath + "/") }
+            let requiredSuffixes = ["metadata.json", "main.mlirb", "tokenizer/tokenizer.json"]
+            guard requiredSuffixes.allSatisfy({ suffix in
+                selected.contains { $0.path.hasSuffix(suffix) }
+            }) else {
+                throw ModelDownloadError.missingRequiredAssets
+            }
+            return selected
+        }
+
+        if repositoryID.caseInsensitiveCompare(FunASRNanoAdapter.repositoryID) == .orderedSame {
+            let bundlePaths = [FunASRNanoAdapter.decoderPath, FunASRNanoAdapter.encoderPath]
+            guard bundlePaths.allSatisfy({ prefix in
+                files.contains { $0.path.hasPrefix(prefix + "/") && $0.path.hasSuffix("metadata.json") }
+                    && files.contains { $0.path.hasPrefix(prefix + "/") && $0.path.hasSuffix("main.mlirb") }
+            }) else {
+                throw ModelDownloadError.missingRequiredAssets
+            }
+            let rootFiles: Set<String> = ["config.json", "config.yaml", "preprocessor_config.json", "LICENSE", "NOTICE"]
+            return files.filter { file in
+                bundlePaths.contains { file.path.hasPrefix($0 + "/") }
+                    || rootFiles.contains(file.path)
+            }
+        }
+
         if VisionLanguageAdapter.adapter(for: repositoryID) == .miniCPMV46 {
             // Prefer the bundle pair currently recommended by the model publisher,
             // while retaining the CoreAIKit preset pair for older repository revisions.

@@ -1,5 +1,6 @@
 import CoreAIImageSegmenter
 import CoreAIKit
+import CoreAIKitVision
 import CoreAIObjectDetector
 import CoreAISpeech
 import Foundation
@@ -23,20 +24,25 @@ enum CoreAITaskProvider {
         return try await reader.read(imageAt: imageURL)
     }
 
-    static func transcribe(audioURL: URL, bundleURL: URL) async throws -> String {
+    static func transcribe(audioURL: URL, bundleURL: URL, repositoryID: String) async throws -> String {
+        if repositoryID.caseInsensitiveCompare(FunASRNanoAdapter.repositoryID) == .orderedSame {
+            return try await FunASRNanoAdapter.transcribe(audioURL: audioURL, modelDirectoryURL: bundleURL)
+        }
         let model = try await SpeechRecognitionModel(resourcesAt: bundleURL)
         let (text, _) = try await model.transcribe(audioURL: audioURL)
         return text
     }
 
-    static func transcribeParakeet(audioURL: URL, bundleURL: URL) async throws -> String {
-        let model = try await KitParakeetModel(bundleAt: bundleURL)
-        let samples = try AudioFile.pcm16kMono(audioURL)
-        return try await model.transcribe(samples: samples).text
-    }
-
-    static func detectObjects(imageURL: URL, modelURL: URL) async throws -> String {
+    static func detectObjects(imageURL: URL, modelURL: URL, repositoryID: String? = nil) async throws -> String {
         let image = try loadImage(at: imageURL)
+        if repositoryID?.caseInsensitiveCompare("coreai-community/YOLOX-CoreAI") == .orderedSame {
+            let detector = try await YOLOXDetector(bundleAt: modelURL)
+            let detections = try await detector.detect(in: image)
+            guard !detections.isEmpty else { return "No objects detected." }
+            return detections.prefix(10).map { detection in
+                "\(detection.label) (\(Int(detection.score * 100))%)"
+            }.joined(separator: "\n")
+        }
         let detector = try await ObjectDetector(resourcesAt: modelURL.path)
         let detections = try await detector.detect(image: image)
         guard !detections.isEmpty else { return "No objects detected." }

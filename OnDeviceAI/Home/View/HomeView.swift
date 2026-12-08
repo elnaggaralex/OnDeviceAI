@@ -100,8 +100,15 @@ struct HomeView: View {
             viewModel.checkAppleIntelligenceAvailability()
             #if DEBUG
             if ProcessInfo.processInfo.arguments.contains("--coreai-model-pilot")
-                || ProcessInfo.processInfo.arguments.contains("--coreai-model-pilot-rfdetr")
-                || ProcessInfo.processInfo.arguments.contains("--coreai-model-pilot-glm-ocr") {
+                || ProcessInfo.processInfo.arguments.contains("--coreai-model-pilot-qwen")
+                || ProcessInfo.processInfo.arguments.contains("--coreai-model-pilot-yolos")
+                || ProcessInfo.processInfo.arguments.contains("--coreai-model-pilot-glm-ocr")
+                || ProcessInfo.processInfo.arguments.contains("--coreai-model-pilot-funasr")
+                || ProcessInfo.processInfo.arguments.contains("--coreai-model-pilot-minicpm")
+                || ProcessInfo.processInfo.arguments.contains("--coreai-model-pilot-segmenter")
+                || ProcessInfo.processInfo.arguments.contains("--coreai-model-pilot-flux")
+                || ProcessInfo.processInfo.arguments.contains("--coreai-model-pilot-alternatives")
+                || ProcessInfo.processInfo.arguments.contains("--coreai-model-pilot-first-release") {
                 await CoreAIModelPilot.run(using: viewModel)
             }
             #endif
