@@ -1,9 +1,11 @@
 import SwiftUI
 
 @main struct OnDeviceAIApp: App {
+    @State private var dependencies = AppCompositionRoot()
+
     var body: some Scene {
         WindowGroup {
-            HomeView()
+            HomeView(dependencies: dependencies)
         }
     }
 }

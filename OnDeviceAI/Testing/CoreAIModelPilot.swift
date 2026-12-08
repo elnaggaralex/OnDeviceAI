@@ -47,7 +47,7 @@ enum CoreAIModelPilot {
 
         if ProcessInfo.processInfo.arguments.contains("--coreai-model-pilot-qwen") {
             await runModel(repositories[0], using: viewModel) {
-                guard let bundleURL = viewModel.modelDownloadManager.languageModelBundleURL(repositoryID: repositories[0]) else {
+                guard let bundleURL = viewModel.modelDownloads.languageModelBundleURL(repositoryID: repositories[0]) else {
                     throw PilotError.missingModelAssets
                 }
                 let chat = try await ChatSession(bundleAt: bundleURL)
@@ -65,7 +65,7 @@ enum CoreAIModelPilot {
 
         if ProcessInfo.processInfo.arguments.contains("--coreai-model-pilot-funasr") {
             await runModel(repositories[3], using: viewModel) {
-                guard let directory = viewModel.modelDownloadManager.audio8ModelDirectoryURL(repositoryID: repositories[3]) else {
+                guard let directory = viewModel.modelDownloads.audio8ModelDirectoryURL(repositoryID: repositories[3]) else {
                     throw PilotError.missingModelAssets
                 }
                 synthesizedSpeech = try await viewModel.textToSpeechProvider.synthesize(
@@ -78,7 +78,7 @@ enum CoreAIModelPilot {
             }.append(to: &results)
 
             await runModel(repositories[4], using: viewModel) {
-                guard let directory = viewModel.modelDownloadManager.speechRecognitionBundleURL(repositoryID: repositories[4]) else {
+                guard let directory = viewModel.modelDownloads.speechRecognitionBundleURL(repositoryID: repositories[4]) else {
                     throw PilotError.missingModelAssets
                 }
                 return try await CoreAITaskProvider.transcribe(
@@ -104,7 +104,7 @@ enum CoreAIModelPilot {
                 Darwin.exit(2)
             }
             await runModel(repositories[5], using: viewModel) {
-                guard let modelURL = viewModel.modelDownloadManager.objectDetectionModelURL(repositoryID: repositories[5]) else {
+                guard let modelURL = viewModel.modelDownloads.objectDetectionModelURL(repositoryID: repositories[5]) else {
                     throw PilotError.missingModelAssets
                 }
                 let output = try await CoreAITaskProvider.detectObjects(
@@ -125,7 +125,7 @@ enum CoreAIModelPilot {
 
         if ProcessInfo.processInfo.arguments.contains("--coreai-model-pilot-alternatives") {
             await runModel(repositories[0], using: viewModel) {
-                guard let bundleURL = viewModel.modelDownloadManager.languageModelBundleURL(repositoryID: repositories[0]) else {
+                guard let bundleURL = viewModel.modelDownloads.languageModelBundleURL(repositoryID: repositories[0]) else {
                     throw PilotError.missingModelAssets
                 }
                 let chat = try await ChatSession(bundleAt: bundleURL)
@@ -141,7 +141,7 @@ enum CoreAIModelPilot {
                 Darwin.exit(2)
             }
             await runModel(repositories[5], using: viewModel) {
-                guard let modelURL = viewModel.modelDownloadManager.objectDetectionModelURL(repositoryID: repositories[5]) else {
+                guard let modelURL = viewModel.modelDownloads.objectDetectionModelURL(repositoryID: repositories[5]) else {
                     throw PilotError.missingModelAssets
                 }
                 let output = try await CoreAITaskProvider.detectObjects(
@@ -163,7 +163,7 @@ enum CoreAIModelPilot {
 
         if ProcessInfo.processInfo.arguments.contains("--coreai-model-pilot-segmenter") {
             await runModel(repositories[6], using: viewModel) {
-                guard let directory = viewModel.modelDownloadManager.imageSegmentationBundleURL(repositoryID: repositories[6]) else {
+                guard let directory = viewModel.modelDownloads.imageSegmentationBundleURL(repositoryID: repositories[6]) else {
                     throw PilotError.missingModelAssets
                 }
                 return try await CoreAITaskProvider.segmentImage(imageURL: imageURL, bundleURL: directory)
@@ -178,7 +178,7 @@ enum CoreAIModelPilot {
 
         if ProcessInfo.processInfo.arguments.contains("--coreai-model-pilot-flux") {
             await runModel(repositories[7], using: viewModel) {
-                guard let directory = viewModel.modelDownloadManager.flux2IOSModelDirectoryURL(repositoryID: repositories[7]) else {
+                guard let directory = viewModel.modelDownloads.flux2IOSModelDirectoryURL(repositoryID: repositories[7]) else {
                     throw PilotError.missingModelAssets
                 }
                 let outputURL = try await viewModel.coreAIImageGenerationProvider.generate(
@@ -198,7 +198,7 @@ enum CoreAIModelPilot {
 
         if ProcessInfo.processInfo.arguments.contains("--coreai-model-pilot-glm-ocr") {
             await runModel(repositories[1], using: viewModel) {
-                guard let directories = viewModel.modelDownloadManager.imageToTextModelDirectories(
+                guard let directories = viewModel.modelDownloads.imageToTextModelDirectories(
                     repositoryID: repositories[1]
                 ) else {
                     throw PilotError.missingModelAssets
@@ -219,7 +219,7 @@ enum CoreAIModelPilot {
 
         if ProcessInfo.processInfo.arguments.contains("--coreai-model-pilot-minicpm") {
             await runModel(repositories[2], using: viewModel) {
-                guard let directories = viewModel.modelDownloadManager.miniCPMV46ModelDirectories(
+                guard let directories = viewModel.modelDownloads.miniCPMV46ModelDirectories(
                     repositoryID: repositories[2]
                 ) else {
                     throw PilotError.missingModelAssets
@@ -239,7 +239,7 @@ enum CoreAIModelPilot {
         }
 
         await runModel(repositories[0], using: viewModel) {
-            guard let bundleURL = viewModel.modelDownloadManager.languageModelBundleURL(repositoryID: repositories[0]) else {
+            guard let bundleURL = viewModel.modelDownloads.languageModelBundleURL(repositoryID: repositories[0]) else {
                 throw PilotError.missingModelAssets
             }
             let chat = try await ChatSession(bundleAt: bundleURL)
@@ -249,7 +249,7 @@ enum CoreAIModelPilot {
         }.append(to: &results)
 
         await runModel(repositories[1], using: viewModel) {
-            guard let directories = viewModel.modelDownloadManager.imageToTextModelDirectories(
+            guard let directories = viewModel.modelDownloads.imageToTextModelDirectories(
                 repositoryID: repositories[1]
             ) else {
                 throw PilotError.missingModelAssets
@@ -262,7 +262,7 @@ enum CoreAIModelPilot {
         }.append(to: &results)
 
         await runModel(repositories[2], using: viewModel) {
-            guard let directories = viewModel.modelDownloadManager.miniCPMV46ModelDirectories(
+            guard let directories = viewModel.modelDownloads.miniCPMV46ModelDirectories(
                 repositoryID: repositories[2]
             ) else {
                 throw PilotError.missingModelAssets
@@ -275,7 +275,7 @@ enum CoreAIModelPilot {
         }.append(to: &results)
 
         await runModel(repositories[3], using: viewModel) {
-            guard let directory = viewModel.modelDownloadManager.audio8ModelDirectoryURL(repositoryID: repositories[3]) else {
+            guard let directory = viewModel.modelDownloads.audio8ModelDirectoryURL(repositoryID: repositories[3]) else {
                 throw PilotError.missingModelAssets
             }
             synthesizedSpeech = try await viewModel.textToSpeechProvider.synthesize(
@@ -289,7 +289,7 @@ enum CoreAIModelPilot {
 
         await runModel(repositories[4], using: viewModel) {
             guard !synthesizedSpeech.isEmpty,
-                  let directory = viewModel.modelDownloadManager.speechRecognitionBundleURL(repositoryID: repositories[4]) else {
+                  let directory = viewModel.modelDownloads.speechRecognitionBundleURL(repositoryID: repositories[4]) else {
                 throw PilotError.missingModelAssets
             }
             return try await CoreAITaskProvider.transcribe(
@@ -306,7 +306,7 @@ enum CoreAIModelPilot {
             Darwin.exit(2)
         }
         await runModel(repositories[5], using: viewModel) {
-            guard let modelURL = viewModel.modelDownloadManager.objectDetectionModelURL(repositoryID: repositories[5]) else {
+            guard let modelURL = viewModel.modelDownloads.objectDetectionModelURL(repositoryID: repositories[5]) else {
                 throw PilotError.missingModelAssets
             }
             let output = try await CoreAITaskProvider.detectObjects(
@@ -319,14 +319,14 @@ enum CoreAIModelPilot {
         }.append(to: &results)
 
         await runModel(repositories[6], using: viewModel) {
-            guard let directory = viewModel.modelDownloadManager.imageSegmentationBundleURL(repositoryID: repositories[6]) else {
+            guard let directory = viewModel.modelDownloads.imageSegmentationBundleURL(repositoryID: repositories[6]) else {
                 throw PilotError.missingModelAssets
             }
             return try await CoreAITaskProvider.segmentImage(imageURL: imageURL, bundleURL: directory)
         }.append(to: &results)
 
         await runModel(repositories[7], using: viewModel) {
-            guard let directory = viewModel.modelDownloadManager.flux2IOSModelDirectoryURL(repositoryID: repositories[7]) else {
+            guard let directory = viewModel.modelDownloads.flux2IOSModelDirectoryURL(repositoryID: repositories[7]) else {
                 throw PilotError.missingModelAssets
             }
             let outputURL = try await viewModel.coreAIImageGenerationProvider.generate(
@@ -355,7 +355,7 @@ enum CoreAIModelPilot {
         let start = Date()
         print("PILOT MODEL START \(repositoryID)")
         do {
-            try await viewModel.modelDownloadManager.downloadForPilot(
+            try await viewModel.modelDownloads.downloadForPilot(
                 repositoryID: repositoryID,
                 displayName: displayName
             )
@@ -371,7 +371,7 @@ enum CoreAIModelPilot {
     }
 
     private static func runLanguageModel(repositoryID: String, viewModel: HomeViewModel) async throws -> String {
-        guard let bundleURL = viewModel.modelDownloadManager.languageModelBundleURL(repositoryID: repositoryID) else {
+        guard let bundleURL = viewModel.modelDownloads.languageModelBundleURL(repositoryID: repositoryID) else {
             throw PilotError.missingModelAssets
         }
         defer { viewModel.textProcessingProvider.finishCustomModelRun() }

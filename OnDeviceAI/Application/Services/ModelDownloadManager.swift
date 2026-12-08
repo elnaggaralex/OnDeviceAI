@@ -3,19 +3,18 @@ import Observation
 
 @MainActor
 @Observable
-final class ModelDownloadManager {
+final class ModelDownloadManager: ModelDownloadRepository {
     private(set) var activeDownloads: [ModelDownloadStatus] = []
     private(set) var downloadedRepositoryIDs: Set<String>
     private(set) var errorsByRepositoryID: [String: String] = [:]
 
-    private let downloader: HuggingFaceModelDownloader
+    private let downloader: any AIModelAssetRepository
     private var tasks: [String: Task<Void, Never>] = [:]
     #if DEBUG
     private var lastPilotProgressByRepositoryID: [String: Int] = [:]
     #endif
 
-    init() {
-        let downloader = HuggingFaceModelDownloader()
+    init(downloader: any AIModelAssetRepository) {
         self.downloader = downloader
         downloadedRepositoryIDs = downloader.installedRepositoryIDs()
     }
@@ -137,16 +136,3 @@ final class ModelDownloadManager {
     }
 }
 
-struct ModelDownloadStatus: Identifiable {
-    let repositoryID: String
-    let displayName: String
-    var phase: Phase
-    var progress: Double?
-
-    var id: String { repositoryID }
-
-    enum Phase: Equatable {
-        case preparing
-        case downloading
-    }
-}

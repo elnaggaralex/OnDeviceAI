@@ -2,8 +2,14 @@ import SwiftUI
 import ImagePlayground
 
 struct HomeView: View {
-    @State private var viewModel = HomeViewModel()
+    @State private var viewModel: HomeViewModel
+    private let dependencies: AppCompositionRoot
     @Environment(\.openURL) private var openURL
+
+    init(dependencies: AppCompositionRoot) {
+        self.dependencies = dependencies
+        _viewModel = State(initialValue: dependencies.makeHomeViewModel())
+    }
 
     private var promptBinding: Binding<String> {
         Binding(
@@ -38,8 +44,8 @@ struct HomeView: View {
             VStack(spacing: 0) {
                 AgentHeaderView()
 
-                if !viewModel.modelDownloadManager.activeDownloads.isEmpty {
-                    ModelDownloadsStatusView(downloads: viewModel.modelDownloadManager.activeDownloads)
+                if !viewModel.modelDownloads.activeDownloads.isEmpty {
+                    ModelDownloadsStatusView(downloads: viewModel.modelDownloads.activeDownloads)
                         .padding(.horizontal, 16)
                         .padding(.top, 12)
                 }
@@ -126,7 +132,10 @@ struct HomeView: View {
         .sheet(isPresented: modelPickerBinding) {
             ModelPickerSheet(
                 selectedModel: viewModel.uiModel.customModelName,
-                downloadManager: viewModel.modelDownloadManager
+                downloadRepository: viewModel.modelDownloads,
+                fetchAIModelCatalog: dependencies.fetchAIModelCatalog,
+                getModelDownloadSize: dependencies.getModelDownloadSize,
+                startModelDownload: dependencies.startModelDownload
             ) { model, category, task in
                 viewModel.selectCustomModel(model, category: category, task: task)
             }
@@ -155,5 +164,5 @@ struct HomeView: View {
 }
 
 #Preview {
-    HomeView()
+    HomeView(dependencies: AppCompositionRoot())
 }

@@ -222,7 +222,7 @@ struct ModelOptionCard: View {
     }
 
     private var modelIcon: some View {
-        Image(systemName: model.icon)
+        Image(systemName: model.pickerIconName)
             .font(.system(size: 24, weight: .semibold))
             .foregroundStyle(isSelected ? Colors.blue : Colors.purple)
             .frame(width: 58, height: 58)

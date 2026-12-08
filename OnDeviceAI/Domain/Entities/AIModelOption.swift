@@ -108,15 +108,6 @@ struct AIModelOption: Identifiable {
         AIModelExecutionCapability(task: task, repositoryID: repositoryID)
     }
 
-    var icon: String {
-        switch category {
-        case .text: "text.alignleft"
-        case .vision: "viewfinder"
-        case .audio: "waveform"
-        case .other: "cpu"
-        }
-    }
-
     init(
         repositoryID: String,
         name: String,

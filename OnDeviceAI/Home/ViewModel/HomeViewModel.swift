@@ -34,12 +34,13 @@ final class HomeViewModel {
     let coreAIImageGenerationProvider = CoreAIImageGenerationProvider()
     let speechSynthesisProvider: SpeechSynthesisProvider
     let imagePlaygroundProvider: ImagePlaygroundProvider
-    let modelDownloadManager = ModelDownloadManager()
+    let modelDownloads: any ModelDownloadRepository
     var generationTask: Task<Void, Never>?
     var elapsedTimerTask: Task<Void, Never>?
     var activeGenerationID: UUID?
 
-    init() {
+    init(modelDownloads: any ModelDownloadRepository) {
+        self.modelDownloads = modelDownloads
         let speechProvider = SpeechSynthesisProvider()
         let imageProvider = ImagePlaygroundProvider()
         speechSynthesisProvider = speechProvider
@@ -134,7 +135,7 @@ final class HomeViewModel {
     func downloadSelectedModel() {
         guard case let .CoreAI(repositoryID) = agentMode else { return }
         let displayName = repositoryID.split(separator: "/").last.map(String.init) ?? repositoryID
-        modelDownloadManager.startDownload(repositoryID: repositoryID, displayName: displayName)
+        modelDownloads.startDownload(repositoryID: repositoryID, displayName: displayName)
     }
 
     func failExecution() {

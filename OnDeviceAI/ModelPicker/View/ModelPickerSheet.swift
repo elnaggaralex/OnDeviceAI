@@ -2,21 +2,33 @@ import SwiftUI
 
 struct ModelPickerSheet: View {
     private let onDone: (String, AIModelCategory, String) -> Void
-    private let downloadManager: ModelDownloadManager
+    private let downloadRepository: any ModelDownloadRepository
+    private let fetchAIModelCatalog: FetchAIModelCatalog
+    private let getModelDownloadSize: GetModelDownloadSize
+    private let startModelDownload: StartModelDownload
     @State private var viewModel: ModelPickerViewModel
     @Environment(\.dismiss) private var dismiss
 
     init(
         selectedModel: String,
-        downloadManager: ModelDownloadManager,
+        downloadRepository: any ModelDownloadRepository,
+        fetchAIModelCatalog: FetchAIModelCatalog,
+        getModelDownloadSize: GetModelDownloadSize,
+        startModelDownload: StartModelDownload,
         onDone: @escaping (String, AIModelCategory, String) -> Void
     ) {
         self.onDone = onDone
-        self.downloadManager = downloadManager
+        self.downloadRepository = downloadRepository
+        self.fetchAIModelCatalog = fetchAIModelCatalog
+        self.getModelDownloadSize = getModelDownloadSize
+        self.startModelDownload = startModelDownload
         _viewModel = State(
             initialValue: ModelPickerViewModel(
                 selectedModel: selectedModel,
-                downloadManager: downloadManager
+                downloadRepository: downloadRepository,
+                fetchAIModelCatalog: fetchAIModelCatalog,
+                getModelDownloadSize: getModelDownloadSize,
+                startModelDownload: startModelDownload
             )
         )
     }
@@ -65,16 +77,16 @@ struct ModelPickerSheet: View {
                     }
 
                     ForEach(viewModel.filteredModels) { model in
-                        let download = downloadManager.download(for: model.repositoryID)
+                        let download = downloadRepository.download(for: model.repositoryID)
                         ModelOptionCard(
                             model: model,
                             isSelected: viewModel.selectedModel == model.repositoryID,
-                            isDownloaded: downloadManager.isDownloaded(repositoryID: model.repositoryID),
+                            isDownloaded: downloadRepository.isDownloaded(repositoryID: model.repositoryID),
                             downloadSize: viewModel.downloadSize(for: model),
                             isDownloadSizeUnavailable: viewModel.downloadSizeUnavailable(for: model),
                             isDownloading: download != nil,
                             downloadProgress: download?.progress,
-                            downloadError: downloadManager.error(for: model.repositoryID),
+                            downloadError: downloadRepository.error(for: model.repositoryID),
                             onSelect: {
                                 withAnimation(.spring(response: 0.3, dampingFraction: 0.78)) {
                                     viewModel.selectModel(model)

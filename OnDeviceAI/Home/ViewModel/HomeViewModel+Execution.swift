@@ -94,7 +94,7 @@ extension HomeViewModel {
         attachments: [URL]
     ) -> GenerationRequest? {
         guard requireDownloadedModel(repositoryID: repositoryID) else { return nil }
-        guard let directory = modelDownloadManager.flux2IOSModelDirectoryURL(repositoryID: repositoryID) else {
+        guard let directory = modelDownloads.flux2IOSModelDirectoryURL(repositoryID: repositoryID) else {
             failGeneration("The downloaded FLUX.2 repository is missing its iOS diffusion bundles or tokenizer. Download the model again, then retry.")
             return nil
         }
@@ -120,7 +120,7 @@ extension HomeViewModel {
             return nil
         }
         guard requireDownloadedModel(repositoryID: repositoryID) else { return nil }
-        guard let directories = modelDownloadManager.imageToTextModelDirectories(repositoryID: repositoryID) else {
+        guard let directories = modelDownloads.imageToTextModelDirectories(repositoryID: repositoryID) else {
             failGeneration("The downloaded image-to-text model is missing compatible vision/decoder bundles or tokenizer assets. Download the model again, then retry.")
             return nil
         }
@@ -143,7 +143,7 @@ extension HomeViewModel {
             return nil
         }
         guard requireDownloadedModel(repositoryID: repositoryID) else { return nil }
-        guard let directories = modelDownloadManager.miniCPMV46ModelDirectories(repositoryID: repositoryID) else {
+        guard let directories = modelDownloads.miniCPMV46ModelDirectories(repositoryID: repositoryID) else {
             failGeneration("The downloaded MiniCPM-V 4.6 model is missing its Core AI vision or decoder bundle. Download the model again, then retry.")
             return nil
         }
@@ -169,7 +169,7 @@ extension HomeViewModel {
             failGeneration("Audio8-TTS currently accepts text only. Remove the attached files and enter the words to speak.")
             return nil
         }
-        guard let directory = modelDownloadManager.audio8ModelDirectoryURL(repositoryID: repositoryID) else {
+        guard let directory = modelDownloads.audio8ModelDirectoryURL(repositoryID: repositoryID) else {
             failGeneration("The downloaded model is missing Audio8-TTS assets. It needs the DualAR model, codec decoder, and tokenizer.")
             return nil
         }
@@ -192,7 +192,7 @@ extension HomeViewModel {
             failGeneration("This Core AI model supports text prompts and text files only. Remove the attached image or audio file, or switch to Apple Intelligence.")
             return nil
         }
-        guard let bundleURL = modelDownloadManager.languageModelBundleURL(repositoryID: repositoryID) else {
+        guard let bundleURL = modelDownloads.languageModelBundleURL(repositoryID: repositoryID) else {
             failGeneration("The downloaded repository is missing a Core AI language-model bundle (.aimodel, tokenizer, and metadata).")
             return nil
         }
@@ -206,7 +206,7 @@ extension HomeViewModel {
             return nil
         }
         guard requireDownloadedModel(repositoryID: repositoryID) else { return nil }
-        guard let directory = modelDownloadManager.speechRecognitionBundleURL(repositoryID: repositoryID) else {
+        guard let directory = modelDownloads.speechRecognitionBundleURL(repositoryID: repositoryID) else {
             failGeneration("The downloaded model is missing its Core AI speech-recognition bundle.")
             return nil
         }
@@ -220,7 +220,7 @@ extension HomeViewModel {
             return nil
         }
         guard requireDownloadedModel(repositoryID: repositoryID) else { return nil }
-        guard let modelURL = modelDownloadManager.objectDetectionModelURL(repositoryID: repositoryID) else {
+        guard let modelURL = modelDownloads.objectDetectionModelURL(repositoryID: repositoryID) else {
             failGeneration("The downloaded repository is missing its Core AI object-detection model.")
             return nil
         }
@@ -234,7 +234,7 @@ extension HomeViewModel {
             return nil
         }
         guard requireDownloadedModel(repositoryID: repositoryID) else { return nil }
-        guard let directory = modelDownloadManager.imageSegmentationBundleURL(repositoryID: repositoryID) else {
+        guard let directory = modelDownloads.imageSegmentationBundleURL(repositoryID: repositoryID) else {
             failGeneration("The downloaded repository is missing its Core AI segmentation bundle.")
             return nil
         }
@@ -242,7 +242,7 @@ extension HomeViewModel {
     }
 
     private func requireDownloadedModel(repositoryID: String) -> Bool {
-        guard !modelDownloadManager.isDownloaded(repositoryID: repositoryID) else { return true }
+        guard !modelDownloads.isDownloaded(repositoryID: repositoryID) else { return true }
         isSelectedModelNotDownloadedAlertPresented = true
         return false
     }

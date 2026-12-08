@@ -1,6 +1,6 @@
 import Foundation
 
-struct CoreAIModelCatalogService {
+struct HuggingFaceModelCatalogRepository: AIModelCatalogRepository {
     private let session: URLSession
     private let catalogAuthors = ["coreai-community", "mlboydaisuke", "grabbou"]
     private let firstReleaseRepositories: Set<String> = [

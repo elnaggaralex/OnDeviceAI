@@ -13,7 +13,21 @@ OnDeviceAI is an iOS app for exploring and running Apple Core AI models locally.
 
 ## Architecture
 
-The catalog and model assets come from Hugging Face. The app selects an adapter based on the model task and, for model families with custom bundle layouts, the repository ID. The response is shown in the result card.
+The app is split into presentation, application, domain, and data layers. Presentation code handles SwiftUI state and interaction. Application use cases express catalog loading, download sizing, and starting downloads. Domain owns model entities and repository contracts. Data implements those contracts for Hugging Face and local model assets. `AppCompositionRoot` is the composition root that wires the concrete data repositories into the app.
+
+In the model catalog and download flow, dependencies point inward: presentation calls application use cases and repository contracts, while data implementations conform to domain contracts. The composition root selects the concrete implementations.
+
+```mermaid
+flowchart TB
+    VIEW[SwiftUI views and view models] --> USECASE[Application use cases]
+    USECASE --> PORTS[Domain repository contracts]
+    DATA[Hugging Face catalog and model storage] -. implements .-> PORTS
+    ROOT[AppCompositionRoot] --> VIEW
+    ROOT --> USECASE
+    ROOT --> DATA
+```
+
+The catalog and model assets come from Hugging Face. Inference adapters still route the selected task to Core AI or CoreAIKit; this refactor establishes explicit boundaries for the model catalog and download flow.
 
 ```mermaid
 flowchart LR
@@ -66,8 +80,12 @@ sequenceDiagram
 | Area | Responsibility |
 | --- | --- |
 | `OnDeviceAI/Home/` | Main screen, prompt and attachments, model selection, execution state, and result display. |
-| `OnDeviceAI/ModelPicker/Services/CoreAIModelCatalogService.swift` | Hugging Face catalog queries, Core AI/iOS bundle filtering, task labels, and duplicate preference. |
-| `OnDeviceAI/ModelPicker/Downloads/` | Model downloads, progress, local manifests, and bundle discovery. |
+| `OnDeviceAI/Domain/` | Model entities and repository contracts, independent of SwiftUI and Hugging Face APIs. |
+| `OnDeviceAI/Domain/UseCases/` | Catalog fetch, download-size lookup, and download-start use cases. |
+| `OnDeviceAI/App/AppCompositionRoot.swift` | Injects repository implementations and creates the home view model. |
+| `OnDeviceAI/Data/Repositories/HuggingFaceModelCatalogRepository.swift` | Hugging Face catalog queries, Core AI/iOS bundle filtering, task labels, and duplicate preference. |
+| `OnDeviceAI/Data/Remote/HuggingFaceModelDownloader.swift` | Hugging Face downloads, local manifests, and installed-bundle discovery. |
+| `OnDeviceAI/Application/Services/ModelDownloadManager.swift` | Download lifecycle and observable progress for presentation. |
 | `OnDeviceAI/Providers/` | Task adapters for text, OCR, MiniCPM-V, speech, image tasks, and FLUX.2. |
 | `OnDeviceAI/Testing/CoreAIModelPilot.swift` | Debug-only device pilot that downloads and exercises a set of representative models. |
 

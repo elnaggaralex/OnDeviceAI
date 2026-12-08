@@ -14,17 +14,23 @@ final class ModelPickerViewModel {
     private var sizeLookupsInProgress: Set<String> = []
     private(set) var unavailableDownloadSizes: Set<String> = []
 
-    private let catalog: CoreAIModelCatalogService
-    let downloadManager: ModelDownloadManager
+    private let fetchAIModelCatalog: FetchAIModelCatalog
+    private let getModelDownloadSize: GetModelDownloadSize
+    private let startModelDownload: StartModelDownload
+    let downloadRepository: any ModelDownloadRepository
 
     init(
         selectedModel: String,
-        downloadManager: ModelDownloadManager,
-        catalog: CoreAIModelCatalogService? = nil
+        downloadRepository: any ModelDownloadRepository,
+        fetchAIModelCatalog: FetchAIModelCatalog,
+        getModelDownloadSize: GetModelDownloadSize,
+        startModelDownload: StartModelDownload
     ) {
         self.selectedModel = selectedModel
-        self.downloadManager = downloadManager
-        self.catalog = catalog ?? CoreAIModelCatalogService()
+        self.downloadRepository = downloadRepository
+        self.fetchAIModelCatalog = fetchAIModelCatalog
+        self.getModelDownloadSize = getModelDownloadSize
+        self.startModelDownload = startModelDownload
     }
 
     var filteredModels: [AIModelOption] {
@@ -50,8 +56,8 @@ final class ModelPickerViewModel {
     }
 
     private func listPriority(for model: AIModelOption) -> Int {
-        if downloadManager.isDownloaded(repositoryID: model.repositoryID) { return 0 }
-        if downloadManager.download(for: model.repositoryID) != nil { return 1 }
+        if downloadRepository.isDownloaded(repositoryID: model.repositoryID) { return 0 }
+        if downloadRepository.download(for: model.repositoryID) != nil { return 1 }
         return 2
     }
 
@@ -72,7 +78,7 @@ final class ModelPickerViewModel {
         defer { sizeLookupsInProgress.remove(repositoryID) }
 
         do {
-            downloadSizes[repositoryID] = try await downloadManager.downloadSize(repositoryID: repositoryID)
+            downloadSizes[repositoryID] = try await getModelDownloadSize.execute(repositoryID: repositoryID)
         } catch is CancellationError {
             return
         } catch {
@@ -87,7 +93,7 @@ final class ModelPickerViewModel {
         defer { isLoading = false }
 
         do {
-            let loadedModels = try await catalog.fetchModels()
+            let loadedModels = try await fetchAIModelCatalog.execute()
             models = loadedModels
             if !loadedModels.contains(where: { $0.repositoryID == selectedModel }),
                let firstModel = loadedModels.first {
@@ -113,7 +119,7 @@ final class ModelPickerViewModel {
     }
 
     func download(_ model: AIModelOption) {
-        downloadManager.startDownload(for: model)
+        startModelDownload.execute(for: model)
     }
 }
 
